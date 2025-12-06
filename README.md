@@ -1,313 +1,249 @@
-# Natural Language to LaTeX Converter
+# Text2LaTeX - Universal Math Converter
 
-A full-stack application that converts natural language mathematical and scientific expressions into LaTeX code using Groq's Llama 3.1 8B Instant model. Features a FastAPI backend and a Next.js frontend.
+A modern, full-stack web application that converts **natural language**, **LaTeX code**, and **Markdown with math** into beautifully typeset mathematical expressions. Built with Next.js, React, KaTeX, and powered by Groq's Llama 3.1 AI model.
 
-## Project Structure
+![Text2LaTeX Demo](https://img.shields.io/badge/React-19.2.0-blue) ![Next.js](https://img.shields.io/badge/Next.js-16.0.7-black) ![KaTeX](https://img.shields.io/badge/KaTeX-0.16.9-orange) ![Groq](https://img.shields.io/badge/Groq-Llama_3.1_8B-green)
 
-- `backend/` - FastAPI application
-- `app/` - Next.js frontend (App Router)
-- `public/` - Static assets
+## ✨ Features
 
-## Features
+- 🎯 **Triple Input Support**: Natural language, LaTeX code, and Markdown with embedded math
+- 🤖 **AI-Powered Conversion**: Groq Llama 3.1 8B model for natural language to LaTeX
+- 📐 **Beautiful Typesetting**: KaTeX rendering for professional mathematical notation
+- 📝 **Rich Markdown Support**: Headers, lists, bold/italic, images, links, and math
+- 🖼️ **Export Options**: PNG images and LaTeX (.tex) file downloads
+- ⚡ **Real-time Processing**: Debounced conversion with instant preview
+- 🎨 **Modern UI**: Clean, responsive design with Tailwind CSS
+- 🔄 **Smart Detection**: Automatically detects input type and processes accordingly
 
-- ✅ Convert natural language to LaTeX
-- ✅ Support for mathematical expressions (fractions, exponents, integrals, limits)
-- ✅ Advanced notation (matrices, derivatives, summations)
-- ✅ Greek letters and symbols
-- ✅ Chemical formulas and physics notation
-- ✅ Text formatting (bold, italic, sections)
-- ✅ Optional PNG preview rendering
-- ✅ Optional explanations of LaTeX code
+## 🚀 Quick Start
 
-## Prerequisites
+### Prerequisites
 
-### 1. Python Environment
-```bash
-python >= 3.8
+- **Node.js** >= 18.0.0
+- **npm** or **pnpm**
+- **Groq API Key** (free from [Groq Cloud](https://console.groq.com/))
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/yourusername/text2latex.git
+   cd text2latex
+   ```
+
+2. **Install dependencies**
+   ```bash
+   pnpm install
+   # or
+   npm install
+   ```
+
+3. **Set up environment variables**
+
+   Create a `.env.local` file in the root directory:
+   ```env
+   NEXT_PUBLIC_GROQ_API_KEY=your_groq_api_key_here
+   ```
+
+4. **Run the development server**
+   ```bash
+   pnpm dev
+   # or
+   npm run dev
+   ```
+
+5. **Open your browser**
+
+   Navigate to [http://localhost:3000](http://localhost:3000)
+
+## 📖 How It Works
+
+The app intelligently processes three types of input:
+
+### 1. Natural Language
+
+```text
+Input: "x squared plus y squared"
+Output: $$x^2 + y^2$$
 ```
 
-### 2. Groq API Key
-Get your free API key from [Groq Cloud](https://console.groq.com/)
+### 2. LaTeX Code
 
-### 3. LaTeX Distribution (Optional - for preview rendering)
-Install if you want PNG preview generation:
-
-**Ubuntu/Debian:**
-```bash
-sudo apt-get update
-sudo apt-get install texlive-latex-base texlive-latex-extra texlive-fonts-recommended
-sudo apt-get install imagemagick
+```text
+Input: \frac{d}{dx} \sin(x) = \cos(x)
+Output: Rendered mathematical expression
 ```
 
-**macOS:**
-```bash
-brew install --cask mactex
-brew install imagemagick
+### 3. Markdown with Math
+
+```text
+Input:
+# Math Problem
+Solve \(x^2 + 2x + 1 = 0\)
+
+The solution is \(x = -1\)
+
+Output: Formatted markdown with rendered math
 ```
 
-**Windows:**
-- Install [MiKTeX](https://miktex.org/download)
-- Install [ImageMagick](https://imagemagick.org/script/download.php#windows)
-- Add MiKTeX and ImageMagick to your system PATH
+## 🎯 Input Types & Processing
 
-**Note:** Preview rendering is optional. The API will work without it, but preview images won't be generated.
+| Input Type | Detection | Processing | Output |
+|------------|-----------|------------|---------|
+| Natural Language | No `\` or `$` | AI conversion via Groq | LaTeX with delimiters |
+| LaTeX Code | Contains `\` or math delimiters | Normalization & rendering | Typeset math |
+| Markdown | Markdown syntax + optional math | ReactMarkdown + KaTeX | Formatted text + math |
+| Mixed Content | LaTeX + text | Embedded math processing | Text with typeset math |
 
-### 4. Node.js (for frontend)
-```bash
-node >= 18.0.0
-npm or pnpm
+## 🛠️ Tech Stack
+
+- **Frontend**: Next.js 16.0.7 with App Router
+- **UI**: React 19.2.0 + Tailwind CSS
+- **Math Rendering**: KaTeX 0.16.9
+- **Markdown Processing**: ReactMarkdown + remark-math + rehype-katex
+- **AI**: Groq SDK with Llama 3.1 8B Instant
+- **Export**: html2canvas for PNG generation
+- **Icons**: Built-in React components
+
+## 📁 Project Structure
+
+```
+text2latex/
+├── app/                    # Next.js App Router
+│   ├── globals.css        # Global styles
+│   ├── layout.tsx         # Root layout
+│   ├── page.tsx           # Main application
+│   └── ...
+├── public/                 # Static assets
+├── package.json            # Dependencies
+├── tailwind.config.js      # Tailwind configuration
+├── next.config.ts          # Next.js configuration
+└── README.md              # This file
 ```
 
-## Installation
+## 🎨 Usage Examples
 
-### Backend Setup
+### Natural Language to LaTeX
 
-### 1. Clone or create project directory
-```bash
-mkdir nl2latex
-cd nl2latex
+- "the integral of x squared from 0 to infinity" → `$$\int_0^\infty x^2 \, dx$$`
+- "alpha times beta equals gamma" → `$$\alpha \times \beta = \gamma$$`
+- "partial derivative of f with respect to x" → `$$\frac{\partial f}{\partial x}$$`
+
+### LaTeX Code Support
+
+- Direct input: `x^{2} + y^{2}` → Rendered expression
+- Inline math: `\(f(x) = \frac{1}{x}\)` → Inline rendered math
+- Display math: `\[ \sum_{n=1}^\infty \frac{1}{n^2} \]` → Block rendered math
+
+### Markdown with Math
+
+```markdown
+# Calculus Problem
+
+Find the derivative of \(f(x) = x^3 + 2x^2 - x + 1\)
+
+**Solution:**
+\[
+f'(x) = 3x^2 + 4x - 1
+\]
+
+The critical points occur where \(f'(x) = 0\).
 ```
 
-### 2. Backend: Create virtual environment
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+## 🔧 Configuration
+
+### Environment Variables
+
+```env
+NEXT_PUBLIC_GROQ_API_KEY=your_groq_api_key_here
 ```
 
-### 3. Backend: Install dependencies
-```bash
-pip install -r requirements.txt
-```
+### AI Model Settings
 
-### 4. Backend: Set up environment variables
-Create a `.env` file in the `backend/` directory:
-```
-GROQ_API_KEY=your_groq_api_key_here
-```
+The app uses these Groq settings (configured in `app/page.tsx`):
 
-The `.env` file is already included in `.gitignore` to keep your API key secure.
-
-### Frontend Setup
-
-### 1. Install Node.js dependencies
-```bash
-cd ..  # Back to root directory
-pnpm install
-```
-
-### 2. Frontend: Set up environment variables (optional)
-Create a `.env.local` file in the root directory:
-```
-BACKEND_API_URL=http://localhost:8000
-```
-
-## Running the Application
-
-### Start the Backend
-```bash
-cd backend
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-python nl2latex_api.py
-```
-
-The API will be available at `http://localhost:8000`
-
-### Start the Frontend
-```bash
-cd ..  # Back to root directory
-pnpm dev
-```
-
-The frontend will be available at `http://localhost:3000`
-
-## API Documentation
-
-### Development mode
-```bash
-python main.py
-```
-
-### Production mode with Uvicorn
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-The API will be available at `http://localhost:8000`
-
-## API Documentation
-
-Once running, visit:
-- **Interactive docs**: http://localhost:8000/docs
-- **Alternative docs**: http://localhost:8000/redoc
-
-## API Endpoints
-
-### POST /convert
-Convert natural language to LaTeX
-
-**Request Body:**
-```json
-{
-  "text": "the integral of x squared from 0 to infinity",
-  "render_preview": true,
-  "include_explanation": false
-}
-```
-
-**Response:**
-```json
-{
-  "latex": "$$\\int_0^\\infty x^2 \\, dx$$",
-  "preview_image": "base64_encoded_png_string",
-  "explanation": null,
-  "success": true,
-  "error": null
-}
-```
-
-### GET /health
-Health check endpoint
-
-## Usage Examples
-
-### Using cURL
-```bash
-curl -X POST "http://localhost:8000/convert" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "text": "alpha plus beta equals gamma",
-    "render_preview": false
-  }'
-```
-
-### Using Python requests
-```python
-import requests
-
-response = requests.post(
-    "http://localhost:8000/convert",
-    json={
-        "text": "the derivative of x squared",
-        "render_preview": True,
-        "include_explanation": True
-    }
-)
-
-result = response.json()
-print(f"LaTeX: {result['latex']}")
-```
-
-### Using JavaScript/Fetch
 ```javascript
-const response = await fetch('http://localhost:8000/convert', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    text: 'einstein equation energy equals mass times speed of light squared',
-    render_preview: true
-  })
-});
-
-const data = await response.json();
-console.log(data.latex);
-```
-
-## Example Conversions
-
-| Natural Language | LaTeX Output |
-|-----------------|--------------|
-| "x squared plus y squared" | `$x^2 + y^2$` |
-| "the integral of sine x dx" | `$\\int \\sin(x) \\, dx$` |
-| "alpha times beta" | `$\\alpha \\times \\beta$` |
-| "2 by 2 matrix with 1,2,3,4" | `$$\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}$$` |
-| "partial derivative of f with respect to x" | `$\\frac{\\partial f}{\\partial x}$` |
-| "sum from n equals 1 to infinity of 1 over n squared" | `$$\\sum_{n=1}^\\infty \\frac{1}{n^2}$$` |
-
-## Configuration
-
-### Adjust Model Temperature
-In `main.py`, modify the temperature parameter (0.0 - 1.0):
-```python
-chat_completion = groq_client.chat.completions.create(
-    ...
-    temperature=0.3,  # Lower = more consistent, Higher = more creative
-    ...
-)
-```
-
-### Disable Preview Rendering
-If you don't need PNG previews, you can skip LaTeX installation and always set:
-```json
 {
-  "render_preview": false
+  model: 'llama-3.1-8b-instant',
+  temperature: 0.1,  // Low for consistent math conversion
+  max_tokens: 200
 }
 ```
 
-## Deployment
+### Customization
 
-### Docker (Optional)
-Create a `Dockerfile`:
-```dockerfile
-FROM python:3.11-slim
+- **Debounce Delay**: Change conversion delay in `convertToLatex` (currently 800ms)
+- **Model**: Update model name for different Groq models
+- **Styling**: Modify Tailwind classes for custom appearance
 
-RUN apt-get update && apt-get install -y \
-    texlive-latex-base \
-    texlive-latex-extra \
-    imagemagick \
-    && rm -rf /var/lib/apt/lists/*
+## 🚀 Deployment
 
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+### Vercel (Recommended)
 
-COPY main.py .
+1. **Connect your repository** to Vercel
+2. **Add environment variable**:
 
-ENV GROQ_API_KEY=""
-EXPOSE 8000
+   ```env
+   NEXT_PUBLIC_GROQ_API_KEY=your_key_here
+   ```
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
+3. **Deploy**
 
-Build and run:
-```bash
-docker build -t nl2latex-api .
-docker run -p 8000:8000 -e GROQ_API_KEY='your_key' nl2latex-api
-```
+### Other Platforms
 
-## Troubleshooting
+The app works on any platform supporting Next.js:
 
-### "GROQ_API_KEY not found"
-Make sure you've set the environment variable:
-```bash
-export GROQ_API_KEY='your_key_here'
-```
+- **Netlify**: Add environment variables in dashboard
+- **Railway**: Set environment variables in service settings
+- **Docker**: Build with included Dockerfile
 
-### LaTeX rendering fails
-- Ensure pdflatex is installed: `pdflatex --version`
-- Ensure ImageMagick is installed: `convert --version`
-- Check LaTeX compilation errors in console output
+## 🤝 Contributing
 
-### Rate Limiting
-Groq has rate limits. For production:
-- Implement caching for common conversions
-- Add rate limiting middleware
-- Consider upgrading Groq plan
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature-name`
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
 
-## Performance Tips
+## 📄 License
 
-1. **Disable preview rendering** for faster responses
-2. **Cache common conversions** using Redis/Memcached
-3. **Use async workers** for concurrent requests
-4. **Implement request queuing** for high traffic
+MIT License - see [LICENSE](LICENSE) file for details.
 
-## License
+## 🙏 Acknowledgments
 
-MIT License - feel free to use and modify!
+- **Groq** for providing fast, free AI inference
+- **KaTeX** for beautiful math rendering
+- **Next.js** for the excellent React framework
+- **Tailwind CSS** for utility-first styling
 
-## Support
+## 🆘 Troubleshooting
 
-For issues or questions:
-- Check Groq documentation: https://console.groq.com/docs
-- FastAPI docs: https://fastapi.tiangolo.com/
-- LaTeX reference: https://www.overleaf.com/learn
+### "API Key Not Found"
+
+- Ensure `NEXT_PUBLIC_GROQ_API_KEY` is set in `.env.local`
+- Restart the development server after adding the key
+
+### Math Not Rendering
+
+- Check browser console for KaTeX errors
+- Ensure input follows proper LaTeX syntax
+
+### Slow Conversion
+
+- The 800ms debounce prevents excessive API calls
+- Check your internet connection for Groq API access
+
+### Build Errors
+
+- Ensure Node.js >= 18.0.0
+- Clear node_modules: `rm -rf node_modules && npm install`
+
+## 📞 Support
+
+- **Issues**: [GitHub Issues](https://github.com/yourusername/text2latex/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/text2latex/discussions)
+- **Groq Docs**: [console.groq.com/docs](https://console.groq.com/docs)
+
+---
+
+### Made with ❤️ using Next.js, React, and AI
