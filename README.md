@@ -1,13 +1,14 @@
 # Text2LaTeX - Universal Math Converter
 
-A modern, full-stack web application that converts **natural language**, **LaTeX code**, and **Markdown with math** into beautifully typeset mathematical expressions. Built with Next.js, React, and KaTeX.
+A modern, full-stack web application that converts **natural language**, **LaTeX code**, **Markdown with math**, and **mixed content with evaluation** into beautifully typeset mathematical expressions. Built with Next.js, React, KaTeX, and mathjs.
 
-![Text2LaTeX Demo](https://img.shields.io/badge/React-19.2.0-blue) ![Next.js](https://img.shields.io/badge/Next.js-16.0.7-black) ![KaTeX](https://img.shields.io/badge/KaTeX-0.16.9-orange)
+![Text2LaTeX Demo](https://img.shields.io/badge/React-19.2.0-blue) ![Next.js](https://img.shields.io/badge/Next.js-16.0.7-black) ![KaTeX](https://img.shields.io/badge/KaTeX-0.16.9-orange) ![mathjs](https://img.shields.io/badge/mathjs-13.0.0-red)
 
 ## ✨ Features
 
-- 🎯 **Triple Input Support**: Natural language, LaTeX code, and Markdown with embedded math
+- 🎯 **Quadruple Input Support**: Natural language, LaTeX code, Markdown with embedded math, and mixed content with evaluation
 - 🔧 **Rule-Based Conversion**: Simple pattern matching for natural language to LaTeX
+- 🧮 **Mathematical Evaluation**: Automatic variable substitution and expression evaluation using mathjs
 - 📐 **Beautiful Typesetting**: KaTeX rendering for professional mathematical notation
 - 📝 **Rich Markdown Support**: Headers, lists, bold/italic, images, links, and math
 - 🖼️ **Export Options**: PNG images and LaTeX (.tex) file downloads
@@ -50,7 +51,7 @@ A modern, full-stack web application that converts **natural language**, **LaTeX
 
 ## 📖 How It Works
 
-The app intelligently processes three types of input:
+The app intelligently processes four types of input:
 
 ### 1. Natural Language
 
@@ -78,6 +79,19 @@ The solution is \(x = -1\)
 Output: Formatted markdown with rendered math
 ```
 
+### 4. Mixed Content with Evaluation
+
+```text
+Input: John has $50. If he spends \(2x + 5\) dollars, where \(x = 10\), how much does he have left?
+Output: John has $50. If he spends $25 dollars, where $x = 10$, how much does he have left?
+```
+
+The evaluation pipeline:
+
+- Extracts variable assignments (e.g., `x = 10`)
+- Substitutes variables in expressions (e.g., `2x + 5` becomes `2(10) + 5`)
+- Evaluates expressions using mathjs (e.g., `2(10) + 5 = 25`)
+
 ## 🎯 Input Types & Processing
 
 | Input Type | Detection | Processing | Output |
@@ -85,13 +99,15 @@ Output: Formatted markdown with rendered math
 | Natural Language | No `\` or `$` | Rule-based pattern matching | LaTeX with delimiters |
 | LaTeX Code | Contains `\` or math delimiters | Normalization & rendering | Typeset math |
 | Markdown | Markdown syntax + optional math | ReactMarkdown + KaTeX | Formatted text + math |
-| Mixed Content | LaTeX + text | Embedded math processing | Text with typeset math |
+| Mixed Content | LaTeX + text with variables | Variable extraction + evaluation | Text with computed math |
+| Evaluation Pipeline | Variable assignments + expressions | mathjs evaluation | Computed results |
 
 ## 🛠️ Tech Stack
 
 - **Frontend**: Next.js 16.0.7 with App Router
 - **UI**: React 19.2.0 + Tailwind CSS
 - **Math Rendering**: KaTeX 0.16.9
+- **Math Evaluation**: mathjs 13.0.0
 - **Markdown Processing**: ReactMarkdown + remark-math + rehype-katex
 - **Export**: html2canvas for PNG generation
 - **Icons**: Built-in React components
@@ -117,13 +133,27 @@ text2latex/
 ### Natural Language to LaTeX
 
 - "x squared" → `$$x^{2}$$`
-- "integral of x" → `$$\int x \, dx$$`
 - "fraction 1 over 2" → `$$\frac{1}{2}$$`
 
-### Mixed Content (Text + LaTeX)
+### LaTeX Code
+
+- `x^2 + y^2` → Rendered mathematical expression
+- `\alpha \times \beta = \gamma` → Rendered mathematical expression
+
+### Markdown Examples
+
+```markdown
+# Math Problem
+
+Solve \(x^2 + 2x + 1 = 0\)
+
+**Solution:** \(x = -1\)
+```
+
+### Evaluation Pipeline
 
 - Input: `John has $50. If he spends \(2x + 5\) dollars, where \(x = 10\), how much does he have left?`
-- Output: Text with `\(2x + 5\)` and `\(x = 10\)` rendered as math formulas
+- Output: `John has $50. If he spends $25 dollars, where \(x = 10\), how much does he have left?`
 
 ### Markdown with Math
 
@@ -177,6 +207,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 ## 🙏 Acknowledgments
 
 - **KaTeX** for beautiful math rendering
+- **mathjs** for mathematical expression evaluation
 - **Next.js** for the excellent React framework
 - **Tailwind CSS** for utility-first styling
 

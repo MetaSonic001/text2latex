@@ -6,7 +6,7 @@ import html2canvas from 'html2canvas';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import * as mathjs from 'mathjs';
+import { evaluate } from 'mathjs';
 import 'katex/dist/katex.min.css';
 
 declare global {
@@ -382,7 +382,7 @@ export default function Text2LaTeXPage() {
             
             // Try to evaluate with mathjs
             try {
-              const result = mathjs.evaluate(expr);
+              const result = evaluate(expr);
               if (typeof result === 'number' && isFinite(result)) {
                 return `$${result}$`;
               } else {
@@ -641,18 +641,14 @@ export default function Text2LaTeXPage() {
   // Example prompts
   const examples = [
     'John has $50. If he spends \\(2x + 5\\) dollars, where \\(x = 10\\), how much does he have left?',
-    'x squared plus y squared',
-    'the integral of x squared from 0 to infinity',
-    'alpha times beta equals gamma',
-    'a 2 by 2 matrix with 1, 2, 3, 4',
-    'sum from n equals 1 to infinity of 1 over n squared',
-    'partial derivative of f with respect to x',
-    '\\frac{d}{dx} \\sin(x) = \\cos(x)',
+    'x^2 + y^2',
+    '\\alpha \\times \\beta = \\gamma',
     'x^{2} + y^{2} = r^{2}',
+    '\\frac{d}{dx} \\sin(x) = \\cos(x)',
     '\\int_{0}^{\\infty} e^{-x} dx = 1',
-    'Let a = 5, b = 3. Calculate a + b * 2.',
-    'Define r = 10. The area of a circle is πr².',
-    'Set x = 4, y = 7. Solve x² + y = ?',
+    '\\sum_{n=1}^{\\infty} \\frac{1}{n^2}',
+    '\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}',
+    '# Math Problem\n\nSolve \\(x^2 + 2x + 1 = 0\\)\n\n**Solution:** \\(x = -1\\)',
   ];
 
   const loadExample = (text: string) => {

@@ -12,9 +12,11 @@
     "@uiw/react-md-editor": "^4.0.11",
     "html2canvas": "^1.4.1",
     "katex": "^0.16.9",
+    "mathjs": "^10.6.4",
     "next": "16.0.7",
     "react": "19.2.0",
     "react-dom": "19.2.0",
+    "react-markdown": "^9.0.1",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0"
   },

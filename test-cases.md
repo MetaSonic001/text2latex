@@ -30,59 +30,37 @@
 - logarithm of x
 - natural log of x
 
-## Trigonometric Functions
-- sin of x
-- cos of theta
-- tan of alpha
-
-## Calculus
-- integral of x
-- derivative of x
-- partial derivative of f with respect to x
-- limit as x approaches 0 of f(x)
-- sum from n equals 1 to infinity of 1 over n
-- product from i equals 1 to n of x_i
-
-## Matrices and Vectors
-- vector v
-- matrix with 1 2 3 4
+## LaTeX Code
+- x^2 + y^2
+- \alpha \times \beta = \gamma
+- x^{2} + y^{2} = r^{2}
+- \frac{d}{dx} \sin(x) = \cos(x)
+- \int_{0}^{\infty} e^{-x} dx = 1
+- \sum_{n=1}^{\infty} \frac{1}{n^2}
+- \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}
 
 ## Mixed Content
 - John has $50. If he spends \(2x + 5\) dollars, where \(x = 10\), how much does he have left?
-- Explain the properties of the matrix [1 2; 3 4] and its determinant { \det \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix} = 1 \cdot 4 - 2 \cdot 3 = -2 }
 
-## Evaluation Pipeline
-- Let a = 5, b = 3. Calculate a + b * 2.
-- Define r = 10. The area of a circle is πr².
-- Set x = 4, y = 7. Solve x² + y = ?
-- Given n = 5, compute n! (factorial).
-- Define p = 3.14, r = 5. The circumference is 2πr.
+## Markdown Examples
+- # Math Problem\n\nSolve \\(x^2 + 2x + 1 = 0\\)\n\n**Solution:** \\(x = -1\\)
 
-## Markdown with Math
-
-### Mathematics Document
+## Mathematics Document
 
 This is a test of **bold text** and *italic text*.
 
-Here is an inline math expression: [x^2 + y^2 = r^2]
+Here is an inline math expression: $x^2 + y^2 = r^2$
 
 And a display math expression:
-{ \int_{-\infty}^{\infty} e^{-x^2} dx = \sqrt{\pi} }
+$$x^2 + y^2 = r^2$$
 
-#### Tables
+### Tables
 
 | Expression | LaTeX |
 |------------|-------|
-| Sum | {\sum_{i=1}^{n} i} |
-| Product | {\prod_{i=1}^{n} x_i} |
+| Fraction | $\frac{1}{2}$ |
+| Power | $x^2$ |
 
-#### Images
+### Images
 
 ![Sample Image](https://via.placeholder.com/150) (Note: Images require valid URLs)
-
-## Complex Expressions
-
-- the integral of x squared from 0 to infinity
-- a 2 by 2 matrix with 1, 2, 3, 4
-- partial derivative of f with respect to x
-- limit as n approaches infinity of 1 over n
