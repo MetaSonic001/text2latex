@@ -287,7 +287,7 @@ export default function Text2LaTeXPage() {
     const segments: Array<{ type: 'latex' | 'text', content: string }> = [];
     
     // Use regex to find LaTeX expressions and split around them
-    const latexRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\)|(\$[^$\n]*[a-zA-Z][^$\n]*\$))/g;
+    const latexRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\)|(\$[^$\n]*[a-zA-Z+\-*/^=()\[\]{}][^$\n]*\$))/g;
     let lastIndex = 0;
     let match;
     
@@ -313,6 +313,7 @@ export default function Text2LaTeXPage() {
       }
     }
     
+    console.log('Segments created:', segments);
     // First pass: collect all variable assignments
     const variables: { [key: string]: string } = {};
     segments.forEach((segment) => {
@@ -321,16 +322,28 @@ export default function Text2LaTeXPage() {
         // Normalize LaTeX delimiters
         content = content.replace(/\\\(/g, '').replace(/\\\)/g, '').replace(/^\$+|\$+$/g, '');
         
-        // Check if it's a variable assignment
-        const assignMatch = content.match(/(.+)\s*=\s*(.+)/);
-        if (assignMatch) {
-          const varName = assignMatch[1].trim();
-          const value = assignMatch[2].trim();
-          variables[varName] = value;
+        // Skip if it looks like currency (numbers with optional decimal, no letters or operators)
+        if (/^\d+(\.\d+)?$/.test(content)) {
+          return;
+        }
+        
+        console.log('First pass - Processing segment:', segment.content, '-> normalized:', content);
+        // Check if it's a variable assignment (more lenient matching)
+        if (content.includes('=')) {
+          const parts = content.split('=');
+          if (parts.length === 2) {
+            const varName = parts[0].trim();
+            const value = parts[1].trim();
+            if (varName && value && /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(varName)) {
+              variables[varName] = value;
+              console.log('Found variable assignment:', varName, '=', value);
+            }
+          }
         }
       }
     });
     
+    console.log('Collected variables:', variables);
     // Second pass: process expressions using collected variables
     const convertedSegments = await Promise.all(
       segments.map(async (segment) => {
@@ -346,10 +359,25 @@ export default function Text2LaTeXPage() {
             const value = assignMatch[2].trim();
             return `$${varName} = ${value}$`;
           } else {
+            // Skip if it looks like currency (numbers with optional decimal, no letters or operators)
+            if (/^\d+(\.\d+)?$/.test(content)) {
+              return `$${content}$`;
+            }
+            
+            console.log('Second pass - Processing expression:', content);
             // Substitute variables and evaluate
             let expr = content;
             for (const [varName, value] of Object.entries(variables)) {
-              expr = expr.replace(new RegExp(`\\b${varName}\\b`, 'g'), `(${value})`);
+              console.log('Substituting', varName, 'with', value, 'in', expr);
+              // Replace variable names by splitting and rejoining
+              const tokens = expr.split(/(\s+|[+\-*/^=()[\]{}])/);
+              expr = tokens.map(token => {
+                if (token.trim() === varName) {
+                  return `(${value})`;
+                }
+                return token;
+              }).join('');
+              console.log('After substitution:', expr);
             }
             
             // Try to evaluate with mathjs
@@ -362,6 +390,10 @@ export default function Text2LaTeXPage() {
               }
             } catch (error) {
               console.error('Mathjs evaluation error:', error);
+              // If it's an undefined symbol error, keep the original expression
+              if (error instanceof Error && error.message.includes('Undefined symbol')) {
+                return `$${content}$`;
+              }
               return `$${content}$`; // Keep original on error
             }
           }
