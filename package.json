@@ -10,10 +10,8 @@
   },
   "dependencies": {
     "@uiw/react-md-editor": "^4.0.11",
-    "groq-sdk": "^0.37.0",
     "html2canvas": "^1.4.1",
     "katex": "^0.16.9",
-    "mathlive": "^0.108.2",
     "next": "16.0.7",
     "react": "19.2.0",
     "react-dom": "19.2.0",

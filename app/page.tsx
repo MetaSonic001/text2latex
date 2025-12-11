@@ -3,16 +3,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import katex from 'katex';
 import html2canvas from 'html2canvas';
-import Groq from 'groq-sdk';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import * as mathjs from 'mathjs';
 import 'katex/dist/katex.min.css';
-
-const groq = new Groq({
-  apiKey: process.env.NEXT_PUBLIC_GROQ_API_KEY,
-  dangerouslyAllowBrowser: true,
-});
 
 declare global {
   namespace JSX {
@@ -84,6 +79,185 @@ export default function Text2LaTeXPage() {
     };
   };
 
+  // Convert natural language to mathjs expression
+  const nlToMathjs = (text: string): string => {
+    let expr = text.toLowerCase().trim();
+
+    // Remove common filler words
+    expr = expr.replace(/\b(the|of|from|to|with|respect|as|approaches|for|in)\b/g, ' ').replace(/\s+/g, ' ').trim();
+
+    // Handle integrals
+    const integralRegex = /integral\s+(.+?)\s+(\d+|\w+)\s+(\d+|\w+)/;
+    const integralMatch = expr.match(integralRegex);
+    if (integralMatch) {
+      const func = integralMatch[1].replace(/\s+/g, '').replace(/squared/g, '^2').replace(/cubed/g, '^3');
+      const from = integralMatch[2].replace(/infinity/g, 'inf');
+      const to = integralMatch[3].replace(/infinity/g, 'inf');
+      return `integral(${func}, x, ${from}, ${to})`;
+    }
+
+    // Handle derivatives
+    const derivRegex = /derivative\s+(.+)/;
+    const derivMatch = expr.match(derivRegex);
+    if (derivMatch) {
+      const func = derivMatch[1].replace(/\s+/g, '').replace(/squared/g, '^2').replace(/cubed/g, '^3');
+      return `derivative(${func}, x)`;
+    }
+
+    // Handle partial derivatives
+    const partialRegex = /partial\s+derivative\s+(.+)\s+x/;
+    const partialMatch = expr.match(partialRegex);
+    if (partialMatch) {
+      const func = partialMatch[1].replace(/\s+/g, '').replace(/squared/g, '^2').replace(/cubed/g, '^3');
+      return `derivative(${func}, x)`; // mathjs doesn't distinguish partial, but close
+    }
+
+    // Handle sums
+    const sumRegex = /sum\s+(\w+)\s+(\d+|\w+)\s+(\d+|\w+)\s+(.+)/;
+    const sumMatch = expr.match(sumRegex);
+    if (sumMatch) {
+      const variable = sumMatch[1];
+      const start = sumMatch[2];
+      const end = sumMatch[3];
+      let expr_sum = sumMatch[4];
+      expr_sum = expr_sum.replace(/over/g, '/').replace(/squared/g, '^2').replace(/cubed/g, '^3').replace(/\s+/g, '');
+      return `sum(${expr_sum}, ${variable}, ${start.replace(/infinity/g, 'inf')}, ${end.replace(/infinity/g, 'inf')})`;
+    }
+
+    // Handle products
+    const prodRegex = /product\s+(.+)\s+(\d+|\w+)\s+(\d+|\w+)/;
+    const prodMatch = expr.match(prodRegex);
+    if (prodMatch) {
+      const expr_prod = prodMatch[1].replace(/\s+/g, '').replace(/squared/g, '^2').replace(/cubed/g, '^3');
+      const from = prodMatch[2];
+      const to = prodMatch[3].replace(/infinity/g, 'inf');
+      return `product(${expr_prod}, ${from}, ${to})`;
+    }
+
+    // Handle limits
+    const limitRegex = /limit\s+(.+)\s+(\d+|\w+)\s+(.+)/;
+    const limitMatch = expr.match(limitRegex);
+    if (limitMatch) {
+      const var_limit = limitMatch[1];
+      const approaches = limitMatch[2].replace(/infinity/g, 'inf');
+      const expr_limit = limitMatch[3].replace(/\s+/g, '').replace(/squared/g, '^2').replace(/cubed/g, '^3');
+      return `limit(${expr_limit}, ${var_limit}, ${approaches})`;
+    }
+
+    // General expression preprocessing
+    expr = expr
+      .replace(/squared/g, '^2')
+      .replace(/cubed/g, '^3')
+      .replace(/plus/g, '+')
+      .replace(/minus/g, '-')
+      .replace(/times/g, '*')
+      .replace(/divided\s+by/g, '/')
+      .replace(/equals/g, '=')
+      .replace(/greater\s+than/g, '>')
+      .replace(/less\s+than/g, '<')
+      .replace(/fraction\s+(.+?)\s+over\s+(.+)/g, '($1)/($2)')
+      .replace(/square\s+root\s+of/g, 'sqrt(')
+      .replace(/cube\s+root\s+of/g, 'cbrt(')
+      .replace(/to\s+the\s+power\s+of/g, '^')
+      .replace(/pi/g, 'pi')
+      .replace(/infinity/g, 'inf')
+      .replace(/alpha/g, 'alpha')
+      .replace(/beta/g, 'beta')
+      .replace(/gamma/g, 'gamma')
+      .replace(/delta/g, 'delta')
+      .replace(/epsilon/g, 'epsilon')
+      .replace(/theta/g, 'theta')
+      .replace(/lambda/g, 'lambda')
+      .replace(/mu/g, 'mu')
+      .replace(/sigma/g, 'sigma')
+      .replace(/phi/g, 'phi')
+      .replace(/omega/g, 'omega')
+      .replace(/\s+/g, ''); // remove spaces
+
+    // Handle parentheses for functions
+    expr = expr.replace(/sqrt\(/g, 'sqrt(').replace(/cbrt\(/g, 'cbrt(');
+
+    return expr;
+  };
+
+  // Simple natural language to LaTeX converter
+  const simpleConvertToLatex = (text: string): string => {
+    const mathjsExpr = nlToMathjs(text);
+    let latex;
+
+    // Handle special functions first
+    if (mathjsExpr.startsWith('integral(')) {
+      // integral(func, x, from, to)
+      const match = mathjsExpr.match(/integral\((.+), x, (.+), (.+)\)/);
+      if (match) {
+        const func = match[1];
+        const from = match[2];
+        const to = match[3];
+        latex = `\\int_{${from}}^{${to}} ${func} \\, dx`;
+      }
+    } else if (mathjsExpr.startsWith('sum(')) {
+      // sum(expr, variable, start, end)
+      const match = mathjsExpr.match(/sum\((.+), (.+), (.+), (.+)\)/);
+      if (match) {
+        const expr = match[1];
+        const variable = match[2];
+        const start = match[3];
+        const end = match[4];
+        latex = `\\sum_{${variable}=${start}}^{${end}} ${expr}`;
+      }
+    } else if (mathjsExpr.startsWith('derivative(')) {
+      // derivative(func, x)
+      const match = mathjsExpr.match(/derivative\((.+), x\)/);
+      if (match) {
+        const func = match[1];
+        latex = `\\frac{d}{dx} ${func}`;
+      }
+    } else if (mathjsExpr.startsWith('limit(')) {
+      // limit(expr, variable, approaches)
+      const match = mathjsExpr.match(/limit\((.+), (.+), (.+)\)/);
+      if (match) {
+        const expr = match[1];
+        const variable = match[2];
+        const approaches = match[3];
+        latex = `\\lim_{${variable} \\to ${approaches}} ${expr}`;
+      }
+    } else {
+      // General expression
+      latex = mathjsExpr;
+    }
+
+    if (!latex) {
+      return text; // Fallback
+    }
+
+    // Handle equations
+    if (latex.includes('=')) {
+      const parts = latex.split('=').map(p => p.trim());
+      latex = parts.join(' = ');
+    }
+
+    // Convert operators and symbols to LaTeX
+    latex = latex
+      .replace(/\*/g, ' \\times ')
+      .replace(/alpha/g, '\\alpha')
+      .replace(/beta/g, '\\beta')
+      .replace(/gamma/g, '\\gamma')
+      .replace(/delta/g, '\\delta')
+      .replace(/epsilon/g, '\\epsilon')
+      .replace(/theta/g, '\\theta')
+      .replace(/lambda/g, '\\lambda')
+      .replace(/mu/g, '\\mu')
+      .replace(/sigma/g, '\\sigma')
+      .replace(/phi/g, '\\phi')
+      .replace(/omega/g, '\\omega')
+      .replace(/pi/g, '\\pi')
+      .replace(/inf/g, '\\infty')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    return `$${latex}$`;
+  };
+
   // Check if text contains Markdown syntax
   const isMarkdown = (text: string): boolean => {
     // Check for common Markdown patterns
@@ -107,13 +281,13 @@ export default function Text2LaTeXPage() {
     return markdownPatterns.some(pattern => pattern.test(text));
   };
 
-  // Convert mixed content (natural language + LaTeX)
+  // Convert mixed content (text + LaTeX with evaluation)
   const convertMixedContent = async (text: string): Promise<string> => {
-    // Split text into segments: LaTeX expressions and natural language
+    // Split text into segments: LaTeX expressions and text
     const segments: Array<{ type: 'latex' | 'text', content: string }> = [];
     
     // Use regex to find LaTeX expressions and split around them
-    const latexRegex = /(\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\))/g;
+    const latexRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\)|(\$[^$\n]*[a-zA-Z][^$\n]*\$))/g;
     let lastIndex = 0;
     let match;
     
@@ -139,52 +313,79 @@ export default function Text2LaTeXPage() {
       }
     }
     
-    // Convert natural language segments
+    // First pass: collect all variable assignments
+    const variables: { [key: string]: string } = {};
+    segments.forEach((segment) => {
+      if (segment.type === 'latex') {
+        let content = segment.content;
+        // Normalize LaTeX delimiters
+        content = content.replace(/\\\(/g, '').replace(/\\\)/g, '').replace(/^\$+|\$+$/g, '');
+        
+        // Check if it's a variable assignment
+        const assignMatch = content.match(/(.+)\s*=\s*(.+)/);
+        if (assignMatch) {
+          const varName = assignMatch[1].trim();
+          const value = assignMatch[2].trim();
+          variables[varName] = value;
+        }
+      }
+    });
+    
+    // Second pass: process expressions using collected variables
     const convertedSegments = await Promise.all(
       segments.map(async (segment) => {
         if (segment.type === 'latex') {
-          // Normalize LaTeX delimiters for KaTeX compatibility
-          let normalized = segment.content;
-          normalized = normalized.replace(/\\\(/g, '$').replace(/\\\)/g, '$');
-          normalized = normalized.replace(/\\\[/g, '$$').replace(/\\\]/g, '$$');
-          return normalized;
-        } else {
-          // Check if this text segment should be converted to LaTeX
-          if (shouldConvertToLatex(segment.content)) {
-            // Convert natural language to LaTeX using AI
-            try {
-              const response = await groq.chat.completions.create({
-                messages: [
-                  {
-                    role: 'system',
-                    content: 'You are a LaTeX math expression generator. Your ONLY task is to convert natural language descriptions of mathematical expressions into LaTeX code. Do NOT answer questions, provide explanations, or add any text other than LaTeX. Always wrap your response in LaTeX delimiters: use $$...$$ for display math and $...$ for inline math. Return ONLY the LaTeX code with delimiters. If the input is not a mathematical expression description, return an empty string.',
-                  },
-                  {
-                    role: 'user',
-                    content: segment.content,
-                  },
-                ],
-                model: 'llama-3.1-8b-instant',
-                temperature: 0.1,
-                max_tokens: 200,
-              });
-              
-              const generatedLatex = response.choices[0]?.message?.content?.trim() || '';
-              return generatedLatex || segment.content; // Keep original if not mathematical or conversion fails
-            } catch (error) {
-              console.error('Natural language conversion error:', error);
-              return segment.content; // Fallback to original text
-            }
+          let content = segment.content;
+          // Normalize LaTeX delimiters
+          content = content.replace(/\\\(/g, '').replace(/\\\)/g, '').replace(/^\$+|\$+$/g, '');
+          
+          // Check if it's a variable assignment
+          const assignMatch = content.match(/(.+)\s*=\s*(.+)/);
+          if (assignMatch) {
+            const varName = assignMatch[1].trim();
+            const value = assignMatch[2].trim();
+            return `$${varName} = ${value}$`;
           } else {
-            // Leave non-mathematical text as-is
-            return segment.content;
+            // Substitute variables and evaluate
+            let expr = content;
+            for (const [varName, value] of Object.entries(variables)) {
+              expr = expr.replace(new RegExp(`\\b${varName}\\b`, 'g'), `(${value})`);
+            }
+            
+            // Try to evaluate with mathjs
+            try {
+              const result = mathjs.evaluate(expr);
+              if (typeof result === 'number' && isFinite(result)) {
+                return `$${result}$`;
+              } else {
+                return `$${content}$`; // Keep original if evaluation fails
+              }
+            } catch (error) {
+              console.error('Mathjs evaluation error:', error);
+              return `$${content}$`; // Keep original on error
+            }
           }
+        } else {
+          // Text segment - escape $ to prevent KaTeX from interpreting currency as math
+          return segment.content.replace(/\$/g, '\\$');
         }
       })
     );
     
-    // Join segments back together
-    return convertedSegments.join(' ');
+    // Join segments back together with intelligent spacing
+    let result = '';
+    for (let i = 0; i < convertedSegments.length; i++) {
+      result += convertedSegments[i];
+      if (i < convertedSegments.length - 1) {
+        const next = convertedSegments[i + 1];
+        const currentEndsWithPunct = /[,.!?;:]$/.test(convertedSegments[i]);
+        const nextStartsWithPunct = /^[,.!?;:]/.test(next);
+        if (!currentEndsWithPunct && !nextStartsWithPunct) {
+          result += ' ';
+        }
+      }
+    }
+    return result;
   };
 
   // Determine if text should be converted to LaTeX
@@ -331,24 +532,8 @@ export default function Text2LaTeXPage() {
     setLoading(true);
     setMode('latex');
     try {
-      const response = await groq.chat.completions.create({
-        messages: [
-          {
-            role: 'system',
-            content: 'You are a LaTeX math expression generator. Your ONLY task is to convert natural language descriptions of mathematical expressions into LaTeX code. Do NOT answer questions, provide explanations, or add any text other than LaTeX. Always wrap your response in LaTeX delimiters: use $$...$$ for display math and $...$ for inline math. Return ONLY the LaTeX code with delimiters. If the input is not a mathematical expression description, return an empty string.',
-          },
-          {
-            role: 'user',
-            content: text,
-          },
-        ],
-        model: 'llama-3.1-8b-instant',
-        temperature: 0.1,
-        max_tokens: 200,
-      });
-
-      const generatedLatex = response.choices[0]?.message?.content?.trim() || '';
-      setLatex(generatedLatex || text); // Fallback to original text if no LaTeX generated
+      const generatedLatex = simpleConvertToLatex(text);
+      setLatex(generatedLatex || text); // Fallback to original text if no conversion
     } catch (error) {
       console.error('Conversion error:', error);
       setLatex(`Error converting: ${text}`);
@@ -423,6 +608,7 @@ export default function Text2LaTeXPage() {
 
   // Example prompts
   const examples = [
+    'John has $50. If he spends \\(2x + 5\\) dollars, where \\(x = 10\\), how much does he have left?',
     'x squared plus y squared',
     'the integral of x squared from 0 to infinity',
     'alpha times beta equals gamma',
@@ -432,6 +618,9 @@ export default function Text2LaTeXPage() {
     '\\frac{d}{dx} \\sin(x) = \\cos(x)',
     'x^{2} + y^{2} = r^{2}',
     '\\int_{0}^{\\infty} e^{-x} dx = 1',
+    'Let a = 5, b = 3. Calculate a + b * 2.',
+    'Define r = 10. The area of a circle is πr².',
+    'Set x = 4, y = 7. Solve x² + y = ?',
   ];
 
   const loadExample = (text: string) => {
@@ -475,7 +664,7 @@ export default function Text2LaTeXPage() {
 
 Natural language: 'x squared plus y squared'
 LaTeX: x^{2} + y^{2} or \(f(x) = \frac{1}{x}\)
-Markdown: # Title\n\nSome **bold** text with $x^2$ or \(\int x\,dx\)"
+Markdown: # Title\n\nSome **bold** text with [x^2] or {\int x\,dx}"
                   className="w-full h-64 p-4 border border-gray-300 rounded-md focus:border-gray-500 focus:ring-1 focus:ring-gray-500 transition-colors resize-none text-gray-900 placeholder-gray-500 bg-white"
                   disabled={loading}
                 />
@@ -550,7 +739,7 @@ Markdown: # Title\n\nSome **bold** text with $x^2$ or \(\int x\,dx\)"
                       {mode === 'markdown' ? (
                         <div className="text-gray-900">
                           <ReactMarkdown
-                            remarkPlugins={[remarkMath]}
+                            remarkPlugins={[[remarkMath, { inline: ['[', ']'], display: ['{', '}'] }]]}
                             rehypePlugins={[[rehypeKatex, {
                               throwOnError: false,
                               errorColor: '#cc0000',
@@ -585,7 +774,7 @@ Markdown: # Title\n\nSome **bold** text with $x^2$ or \(\int x\,dx\)"
                     </div>
                     <div className="bg-gray-900 rounded-lg p-4 overflow-x-auto">
                       <code className="text-green-400 text-sm font-mono break-all">
-                        {latex}
+                        {latex.replace(/^\$+|\$+$/g, '')}
                       </code>
                     </div>
                     <div className="text-xs text-gray-500">
@@ -616,8 +805,8 @@ Markdown: # Title\n\nSome **bold** text with $x^2$ or \(\int x\,dx\)"
               <p className="text-sm text-gray-700 leading-relaxed mb-4">
                 Type natural language descriptions, LaTeX code, or Markdown with math expressions.
                 All math formulas are automatically converted and displayed in properly formatted LaTeX.
-                Natural language is converted to LaTeX using AI, LaTeX code is normalized and formatted,
-                and Markdown content with embedded math is rendered with proper LaTeX formatting.
+                Natural language is converted to LaTeX using simple rules, LaTeX code is normalized and formatted,
+                and Markdown content with embedded math (using [ ] for inline and { } for display) is rendered with proper LaTeX formatting.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-gray-600">
                 <div className="flex items-center gap-2">
@@ -642,7 +831,7 @@ Markdown: # Title\n\nSome **bold** text with $x^2$ or \(\int x\,dx\)"
       <footer className="mt-12 border-t border-gray-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="text-center text-sm text-gray-500">
-            <p>Built with Next.js, React, KaTeX, and Groq AI</p>
+            <p>Built with Next.js, React, and KaTeX</p>
           </div>
         </div>
       </footer>
